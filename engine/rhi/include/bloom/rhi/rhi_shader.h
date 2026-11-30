@@ -7,7 +7,7 @@ namespace bloom::rhi
 {
     using ShaderHandle = Handle<struct ShaderTag>;
 
-    struct ShaderInfo
+    struct ShaderDesc
     {
         
     };

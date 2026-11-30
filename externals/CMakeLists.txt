@@ -8,5 +8,6 @@ if (BUILD_TESTS)
 endif()
 
 # -----------------------------------------------------------------------------
-# 
+# VulkanMemoryAllocator
 # -----------------------------------------------------------------------------
+add_subdirectory(VulkanMemoryAllocator EXCLUDE_FROM_ALL)

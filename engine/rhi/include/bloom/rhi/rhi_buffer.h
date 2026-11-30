@@ -21,7 +21,7 @@ namespace bloom::rhi
         kVertex         = 1 << 6,
     };
 
-    struct BufferInfo
+    struct BufferDesc
     {
         
     };

@@ -7,12 +7,12 @@ namespace bloom::rhi
 {
     using PipelineHandle = Handle<struct PipelineTag>;
 
-    struct GraphicsPipelineInfo
+    struct GraphicsPipelineDesc
     {
         
     };
 
-    struct ComputePipelineInfo  
+    struct ComputePipelineDesc
     {
         
     };

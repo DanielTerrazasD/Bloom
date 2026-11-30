@@ -7,7 +7,7 @@ namespace bloom::rhi
 {
     using TextureHandle = Handle<struct TextureTag>;
 
-    struct TextureInfo
+    struct TextureDesc
     {
         
     };

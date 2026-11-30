@@ -9,7 +9,7 @@ namespace bloom::rhi
 {
     using SwapchainHandle = Handle<struct SwapchainTag>;
 
-    struct SwapchainInfo
+    struct SwapchainDesc
     {
         
     };

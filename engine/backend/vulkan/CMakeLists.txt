@@ -1,0 +1,35 @@
+set (src
+    src/vulkan_allocator.cpp
+    src/vulkan_backend.cpp
+    src/vulkan_instance.cpp
+)
+
+set (inc
+    include/bloom/backend/vulkan/vulkan_common.h
+    include/bloom/backend/vulkan/vulkan_context.h
+    include/bloom/backend/vulkan/vulkan_backend.h
+    include/bloom/backend/vulkan/vulkan_instance.h
+)
+
+# Find the Vulkan SDK package
+find_package(Vulkan REQUIRED)
+
+# Set the target name
+set(TARGET bloom_backend_vulkan)
+
+# Create the library and set up an alias bloom::<folder> for it
+add_library(${TARGET} STATIC ${src} ${inc})
+add_library(bloom::backend::vulkan ALIAS ${TARGET})
+
+# Set include directories
+target_include_directories(${TARGET}
+    PUBLIC  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
+# Link dependencies
+target_link_libraries(${TARGET}
+    PRIVATE Vulkan::Vulkan
+    PRIVATE GPUOpen::VulkanMemoryAllocator
+    bloom::rhi
+)
