@@ -9,7 +9,12 @@ namespace bloom::backend::vulkan
 
     std::unique_ptr<rhi::IInstance> CreateVulkanInstance(const rhi::InstanceDesc& desc)
     {
-        return VulkanInstance::Create(desc);
+        auto instance = std::make_unique<VulkanInstanceImpl>();
+        if (!instance->Initialize(desc))
+        {
+            return nullptr;
+        }
+        return instance;
     }
 
 } // namespace bloom::backend::vulkan

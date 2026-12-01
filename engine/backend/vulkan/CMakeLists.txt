@@ -1,6 +1,7 @@
 set (src
     src/vulkan_allocator.cpp
     src/vulkan_backend.cpp
+    src/vulkan_device.cpp
     src/vulkan_instance.cpp
 )
 
@@ -8,6 +9,7 @@ set (inc
     include/bloom/backend/vulkan/vulkan_common.h
     include/bloom/backend/vulkan/vulkan_context.h
     include/bloom/backend/vulkan/vulkan_backend.h
+    include/bloom/backend/vulkan/vulkan_device.h
     include/bloom/backend/vulkan/vulkan_instance.h
 )
 

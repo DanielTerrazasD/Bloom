@@ -7,29 +7,41 @@
 namespace bloom::backend::vulkan
 {
 
-    std::unique_ptr<rhi::IInstance> VulkanInstance::Create(const rhi::InstanceDesc& desc)
+    bool VulkanInstanceImpl::Initialize(const rhi::InstanceDesc& desc)
     {
-        return std::make_unique<VulkanInstance>();
+        return true;
     }
 
-    rhi::DeviceHandle VulkanInstance::CreateDevice(const rhi::DeviceDesc& desc)
+    rhi::DeviceHandle VulkanInstanceImpl::CreateDevice(const rhi::DeviceDesc& desc)
     {
         // Implement Vulkan device creation here
         return rhi::DeviceHandle{};
     }
 
-    void VulkanInstance::DestroyDevice(rhi::DeviceHandle device)
+    rhi::IDevice* VulkanInstanceImpl::GetDevice(rhi::DeviceHandle device)
+    {
+        // Implement getting the Vulkan device here
+        return nullptr;
+    }
+
+    void VulkanInstanceImpl::DestroyDevice(rhi::DeviceHandle device)
     {
         // Implement Vulkan device destruction here
     }
 
-    rhi::SurfaceHandle VulkanInstance::CreateSurface(const rhi::SurfaceDesc& desc)
+    rhi::SurfaceHandle VulkanInstanceImpl::CreateSurface(const rhi::SurfaceDesc& desc)
     {
         // Implement Vulkan surface creation here
         return rhi::SurfaceHandle{};
     }
 
-    void VulkanInstance::DestroySurface(rhi::SurfaceHandle surface)
+    rhi::ISurface* VulkanInstanceImpl::GetSurface(rhi::SurfaceHandle surface)
+    {
+        // Implement getting the Vulkan surface here
+        return nullptr;
+    }
+
+    void VulkanInstanceImpl::DestroySurface(rhi::SurfaceHandle surface)
     {
         // Implement Vulkan surface destruction here
     }

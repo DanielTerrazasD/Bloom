@@ -12,6 +12,11 @@ namespace bloom::rhi
         // Add surface description fields here
     };
 
+    struct ISurface
+    {
+        
+    };
+
 } // namespace bloom::rhi
 
 #endif // RHI_SURFACE_H

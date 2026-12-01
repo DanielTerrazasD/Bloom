@@ -1,6 +1,8 @@
 #ifndef RHI_HANDLE_H
 #define RHI_HANDLE_H
 
+#include <cstdint>
+
 namespace bloom::rhi
 {
     template <typename T>

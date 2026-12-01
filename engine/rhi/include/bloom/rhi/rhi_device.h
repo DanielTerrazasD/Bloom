@@ -18,16 +18,17 @@ namespace bloom::rhi
 
     struct DeviceDesc
     {
-        bool enable_validation_ = false;
-        CreateSurfaceFunc create_surface_;
+        bool enableValidation = false;
+        std::uint32_t framesInFlight = 2;
+        CreateSurfaceFunc createSurface;
     };
 
     struct DeviceInfo
     {
-        const char* name_;
-        std::uint32_t api_version_;
-        std::uint32_t vendor_id_;
-        std::uint32_t device_id_;
+        const char* name = "";
+        std::uint32_t apiVersion = 0;
+        std::uint32_t vendorId = 0;
+        std::uint32_t deviceId = 0;
     };
 
     struct IDevice
@@ -35,27 +36,31 @@ namespace bloom::rhi
         IDevice() = default;
         virtual ~IDevice() = default;
 
+        // Device
+        virtual bool Initialize(const DeviceDesc& desc) = 0;
+
         // Buffer
-        virtual BufferHandle CreateBuffer(const BufferDesc& info) = 0;
+        virtual BufferHandle CreateBuffer(const BufferDesc& desc) = 0;
         virtual void DestroyBuffer(BufferHandle buffer) = 0;
 
         // Texture
-        virtual TextureHandle CreateTexture(const TextureDesc& info) = 0;
+        virtual TextureHandle CreateTexture(const TextureDesc& desc) = 0;
         virtual void DestroyTexture(TextureHandle texture) = 0;
 
         // Shader
-        virtual ShaderHandle CreateShader(const ShaderDesc& info) = 0;
+        virtual ShaderHandle CreateShader(const ShaderDesc& desc) = 0;
         virtual void DestroyShader(ShaderHandle shader) = 0;
 
         // Pipeline
-        virtual PipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& info) = 0;
-        virtual PipelineHandle CreateComputePipeline(const ComputePipelineDesc& info) = 0;
+        virtual PipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc) = 0;
+        virtual PipelineHandle CreateComputePipeline(const ComputePipelineDesc& desc) = 0;
         virtual void DestroyPipeline(PipelineHandle pipeline) = 0;
 
         // Swapchain
-        virtual SwapchainHandle CreateSwapchain(const SwapchainDesc& info) = 0;
+        virtual SwapchainHandle CreateSwapchain(const SwapchainDesc& desc) = 0;
         virtual void DestroySwapchain(SwapchainHandle swapchain) = 0;
-        virtual void ResizeSwapchain(SwapchainHandle swapchain, std::uint32_t width, std::uint32_t height) = 0;
+        virtual void ResizeSwapchain(SwapchainHandle swapchain, std::uint32_t width,
+                                     std::uint32_t height) = 0;
         virtual Format GetSwapchainFormat(SwapchainHandle swapchain) = 0;
 
         // Frame

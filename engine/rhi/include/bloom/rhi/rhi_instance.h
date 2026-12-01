@@ -6,13 +6,15 @@
 
 namespace bloom::rhi
 {
+    using InstanceHandle = Handle<struct InstanceTag>;
+
     struct InstanceDesc
     {
-        char const* application_name_ = "";
-        std::uint32_t application_version_ = 0;
-        char const* engine_name_ = "Bloom";
-        std::uint32_t engine_version_ = 0;
-        std::uint32_t api_version_ = 0;
+        char const* applicationName = "";
+        std::uint32_t applicationVersion = 0;
+        char const* engineName = "Bloom";
+        std::uint32_t engineVersion = 0;
+        std::uint32_t apiVersion = 0;
     };
 
     struct IInstance
@@ -20,12 +22,17 @@ namespace bloom::rhi
         IInstance() = default;
         virtual ~IInstance() = default;
 
+        // Instance
+        virtual bool Initialize(const InstanceDesc& desc) = 0;
+
         // Device
         virtual DeviceHandle CreateDevice(const DeviceDesc& desc) = 0;
+        virtual rhi::IDevice* GetDevice(rhi::DeviceHandle device) = 0;
         virtual void DestroyDevice(DeviceHandle device) = 0;
 
         // Surface
         virtual SurfaceHandle CreateSurface(const SurfaceDesc& desc) = 0;
+        virtual rhi::ISurface* GetSurface(rhi::SurfaceHandle surface) = 0;
         virtual void DestroySurface(SurfaceHandle surface) = 0;
     };
 
