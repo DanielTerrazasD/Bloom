@@ -1,0 +1,25 @@
+---
+Language: Cpp
+BasedOnStyle: Microsoft
+
+# Indentation & Alignment
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+AccessModifierOffset: -4
+NamespaceIndentation: All
+IndentCaseLabels: true
+
+# Braces (Allman style - new lines for classes, structs, namespaces, functions)
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: Empty
+
+# Pointers & References (Left-aligned: Type& name, Type* name)
+DerivePointerAlignment: false
+PointerAlignment: Left
+
+# Includes & Spacing
+SortIncludes: Never
+ColumnLimit: 110
+MaxEmptyLinesToKeep: 1
+---

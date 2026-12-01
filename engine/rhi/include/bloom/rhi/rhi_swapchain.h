@@ -11,7 +11,7 @@ namespace bloom::rhi
 
     struct SwapchainDesc
     {
-        
+        // Add swapchain description fields here
     };
 
 } // namespace bloom::rhi

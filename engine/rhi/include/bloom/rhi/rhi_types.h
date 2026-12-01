@@ -28,7 +28,6 @@ namespace bloom::rhi
 
     struct Extents
     {
-        
     };
 
 } // namespace bloom::rhi

@@ -9,7 +9,7 @@ namespace bloom::rhi
 
     struct TextureDesc
     {
-        
+        // Add texture description fields here
     };
 } // namespace bloom::rhi
 

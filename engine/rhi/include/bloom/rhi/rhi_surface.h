@@ -14,7 +14,7 @@ namespace bloom::rhi
 
     struct ISurface
     {
-        
+        // Add surface interface methods here
     };
 
 } // namespace bloom::rhi

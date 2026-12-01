@@ -9,7 +9,6 @@ namespace bloom::rhi
 
     struct ShaderDesc
     {
-        
     };
 } // namespace bloom::rhi
 

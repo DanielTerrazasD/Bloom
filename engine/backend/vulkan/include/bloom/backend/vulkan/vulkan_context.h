@@ -9,33 +9,33 @@ namespace bloom::backend::vulkan
 {
     struct DebugUtilsMessenger
     {
-        VkDebugUtilsMessengerEXT messenger_ = VK_NULL_HANDLE;
-        PFN_vkDestroyDebugUtilsMessengerEXT destroy_ = nullptr;
+        VkDebugUtilsMessengerEXT messenger = VK_NULL_HANDLE;
+        PFN_vkDestroyDebugUtilsMessengerEXT destroy = nullptr;
     };
 
     struct VulkanInstanceContext
     {
-        VkInstance instance_ = VK_NULL_HANDLE;
-        VkSurfaceKHR surface_ = VK_NULL_HANDLE;
-        DebugUtilsMessenger debug_messenger_{};
+        VkInstance instance = VK_NULL_HANDLE;
+        VkSurfaceKHR surface = VK_NULL_HANDLE;
+        DebugUtilsMessenger debugMessenger{};
     };
 
     struct VulkanDeviceContext
     {
-        VkPhysicalDevice physical_device_ = VK_NULL_HANDLE;
-        VkPhysicalDeviceProperties physical_properties_{};
-        VkDevice device_ = VK_NULL_HANDLE;
-        VkQueue queue_ = VK_NULL_HANDLE;
-        std::uint32_t queue_index_ = 0;
-        VmaAllocator allocator_ = nullptr;
+        VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+        VkPhysicalDeviceProperties physicalProperties{};
+        VkDevice device = VK_NULL_HANDLE;
+        VkQueue queue = VK_NULL_HANDLE;
+        std::uint32_t queueFamilyIndex = 0;
+        VmaAllocator allocator = nullptr;
     };
 
     struct VulkanFrameContext
     {
-        VkCommandBuffer command_buffer_ = VK_NULL_HANDLE;
-        VkFence in_flight_ = VK_NULL_HANDLE;
-        VkSemaphore render_finished_ = VK_NULL_HANDLE;
-        VkSemaphore image_available_ = VK_NULL_HANDLE;
+        VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
+        VkFence inFlight = VK_NULL_HANDLE;
+        VkSemaphore renderFinished = VK_NULL_HANDLE;
+        VkSemaphore imageAvailable = VK_NULL_HANDLE;
     };
 
 } // namespace bloom::backend::vulkan

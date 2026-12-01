@@ -9,12 +9,10 @@ namespace bloom::rhi
 
     struct GraphicsPipelineDesc
     {
-        
     };
 
     struct ComputePipelineDesc
     {
-        
     };
 
 } // namespace bloom::rhi

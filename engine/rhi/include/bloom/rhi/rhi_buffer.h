@@ -12,18 +12,17 @@ namespace bloom::rhi
 
     enum class BufferUsage : std::uint32_t
     {
-        kNone           = 0,
-        kTransferSrc    = 1 << 1,
-        kTransferDst    = 1 << 2,
-        kUniform        = 1 << 3,
-        kStorage        = 1 << 4,
-        kIndex          = 1 << 5,
-        kVertex         = 1 << 6,
+        kNone = 0,
+        kTransferSrc = 1 << 1,
+        kTransferDst = 1 << 2,
+        kUniform = 1 << 3,
+        kStorage = 1 << 4,
+        kIndex = 1 << 5,
+        kVertex = 1 << 6,
     };
 
     struct BufferDesc
     {
-        
     };
 
 } // namespace bloom::rhi
