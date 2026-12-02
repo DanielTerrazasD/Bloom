@@ -33,5 +33,5 @@ target_include_directories(${TARGET}
 target_link_libraries(${TARGET}
     PRIVATE Vulkan::Vulkan
     PRIVATE GPUOpen::VulkanMemoryAllocator
-    bloom::rhi
+    PUBLIC bloom::rhi
 )
