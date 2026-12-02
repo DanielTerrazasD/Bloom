@@ -6,10 +6,46 @@
 
 namespace bloom::backend::vulkan
 {
+    VulkanInstanceImpl::~VulkanInstanceImpl()
+    {
+        DestroyInstance();
+    }
 
     bool VulkanInstanceImpl::Initialize(const rhi::InstanceDesc& desc)
     {
+        VkApplicationInfo appInfo{};
+        appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+        appInfo.pApplicationName = desc.applicationName;
+        appInfo.applicationVersion = desc.applicationVersion;
+        appInfo.pEngineName = desc.engineName;
+        appInfo.engineVersion = desc.engineVersion;
+        appInfo.apiVersion = VK_API_VERSION_1_4;
+
+        VkInstanceCreateInfo createInfo{};
+        createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+        createInfo.pApplicationInfo = &appInfo;
+
+        if (desc.enableValidationLayers)
+        {
+            // Enable validation layers here
+        }
+
+        /// TODO: Handle Vulkan instance extensions
+
+        /// TODO: Log.Debug("Supported Vulkan Extensions");
+
+        VK_CHECK(vkCreateInstance(&createInfo, nullptr, &m_context.instance));
+        /// TODO: Log.Trace("VulkanInstanceImpl::Initialize");
         return true;
+    }
+
+    void VulkanInstanceImpl::DestroyInstance()
+    {
+        if (m_context.instance != VK_NULL_HANDLE)
+        {
+            vkDestroyInstance(m_context.instance, nullptr);
+            m_context.instance = VK_NULL_HANDLE;
+        }
     }
 
     rhi::DeviceHandle VulkanInstanceImpl::CreateDevice(const rhi::DeviceDesc& desc)

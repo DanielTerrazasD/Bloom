@@ -1,3 +1,6 @@
+# Group targets under the "Tests" folder in the IDE
+set(CMAKE_FOLDER "Tests")
+
 # Create the executable
 add_executable(engine_tests engine_tests.cpp)
 

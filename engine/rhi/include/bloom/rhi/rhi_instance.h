@@ -14,7 +14,7 @@ namespace bloom::rhi
         std::uint32_t applicationVersion = 0;
         char const* engineName = "Bloom";
         std::uint32_t engineVersion = 0;
-        std::uint32_t apiVersion = 0;
+        bool enableValidationLayers = false;
     };
 
     struct IInstance
@@ -24,6 +24,7 @@ namespace bloom::rhi
 
         // Instance
         virtual bool Initialize(const InstanceDesc& desc) = 0;
+        virtual void DestroyInstance() = 0;
 
         // Device
         virtual DeviceHandle CreateDevice(const DeviceDesc& desc) = 0;

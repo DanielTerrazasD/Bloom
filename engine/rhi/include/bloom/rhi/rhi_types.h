@@ -30,6 +30,14 @@ namespace bloom::rhi
     {
     };
 
+    struct Rect
+    {
+    };
+
+    struct Viewport
+    {
+    };
+
 } // namespace bloom::rhi
 
 #endif // RHI_TYPES_H

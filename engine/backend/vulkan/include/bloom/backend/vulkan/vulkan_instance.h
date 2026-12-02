@@ -18,10 +18,11 @@ namespace bloom::backend::vulkan
     {
     public:
         VulkanInstanceImpl() = default;
-        ~VulkanInstanceImpl() override = default;
+        ~VulkanInstanceImpl() override;
 
         // Instance
         bool Initialize(const rhi::InstanceDesc& desc) override;
+        void DestroyInstance() override;
 
         // Device
         rhi::DeviceHandle CreateDevice(const rhi::DeviceDesc& desc) override;

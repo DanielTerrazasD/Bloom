@@ -21,6 +21,11 @@ namespace bloom::rhi
         kVertex = 1 << 6,
     };
 
+    enum class BufferIndexType : std::uint32_t
+    {
+        kUndefined
+    };
+
     struct BufferDesc
     {
     };
