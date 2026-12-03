@@ -1,9 +1,11 @@
 set(src
     src/core_types.cpp
+    src/logger.cpp
 )
 
 set(inc
     include/bloom/core/core_types.h
+    include/bloom/core/logger.h
 )
 
 # Set the target name
@@ -18,3 +20,6 @@ target_include_directories(${TARGET}
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
+
+find_package(Threads REQUIRED)
+target_link_libraries(${TARGET} PUBLIC Threads::Threads)
