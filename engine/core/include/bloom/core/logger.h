@@ -9,11 +9,13 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <format>
 #include <iostream>
 #include <mutex>
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 
 namespace bloom::core
 {
@@ -48,12 +50,60 @@ namespace bloom::core
 
         void SetLevel(LogLevel level);
         void Log(LogLevel level, std::string_view message);
+        template <typename... Args>
+            requires(sizeof...(Args) > 0)
+        void Log(LogLevel level, std::format_string<Args...> format, Args&&... args)
+        {
+            Log(level, std::format(format, std::forward<Args>(args)...));
+        }
+
         void Trace(std::string_view message);
+        template <typename... Args>
+            requires(sizeof...(Args) > 0)
+        void Trace(std::format_string<Args...> format, Args&&... args)
+        {
+            Log(LogLevel::kTrace, format, std::forward<Args>(args)...);
+        }
+
         void Debug(std::string_view message);
+        template <typename... Args>
+            requires(sizeof...(Args) > 0)
+        void Debug(std::format_string<Args...> format, Args&&... args)
+        {
+            Log(LogLevel::kDebug, format, std::forward<Args>(args)...);
+        }
+
         void Info(std::string_view message);
+        template <typename... Args>
+            requires(sizeof...(Args) > 0)
+        void Info(std::format_string<Args...> format, Args&&... args)
+        {
+            Log(LogLevel::kInfo, format, std::forward<Args>(args)...);
+        }
+
         void Warn(std::string_view message);
+        template <typename... Args>
+            requires(sizeof...(Args) > 0)
+        void Warn(std::format_string<Args...> format, Args&&... args)
+        {
+            Log(LogLevel::kWarn, format, std::forward<Args>(args)...);
+        }
+
         void Error(std::string_view message);
+        template <typename... Args>
+            requires(sizeof...(Args) > 0)
+        void Error(std::format_string<Args...> format, Args&&... args)
+        {
+            Log(LogLevel::kError, format, std::forward<Args>(args)...);
+        }
+
         void Critical(std::string_view message);
+        template <typename... Args>
+            requires(sizeof...(Args) > 0)
+        void Critical(std::format_string<Args...> format, Args&&... args)
+        {
+            Log(LogLevel::kCritical, format, std::forward<Args>(args)...);
+        }
 
         // Waits for messages accepted before this call to be written and sinks to be flushed.
         void Flush();

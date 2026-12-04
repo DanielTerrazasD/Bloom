@@ -129,6 +129,19 @@ TEST(Logger, FiltersLevelsAndCopiesMessages)
     EXPECT_NE(text.find("[DEBUG] owned debug\n"), std::string::npos);
 }
 
+TEST(Logger, FormatsMessagesWithArguments)
+{
+    std::ostringstream output;
+    Logger logger({.console = &output});
+    logger.Info("device {} has {} queues", "adapter", 3);
+    logger.Log(LogLevel::kWarn, "Vulkan result: {}", -4);
+    logger.Flush();
+
+    const auto text = output.str();
+    EXPECT_NE(text.find("[INFO] device adapter has 3 queues\n"), std::string::npos);
+    EXPECT_NE(text.find("[WARN] Vulkan result: -4\n"), std::string::npos);
+}
+
 TEST(Logger, ConcurrentProducersPreserveEveryMessageAndPerProducerOrder)
 {
     std::ostringstream output;
