@@ -1,11 +1,10 @@
 #ifndef VULKAN_INSTANCE_H
 #define VULKAN_INSTANCE_H
 
-#include <memory>
-
-#include <bloom/rhi/rhi_instance.h>
 #include <bloom/backend/vulkan/vulkan_common.h>
 #include <bloom/backend/vulkan/vulkan_context.h>
+#include <bloom/core/logger.h>
+#include <bloom/rhi/rhi_instance.h>
 
 namespace bloom::backend::vulkan
 {
@@ -17,7 +16,7 @@ namespace bloom::backend::vulkan
     class VulkanInstanceImpl final : public rhi::IInstance
     {
     public:
-        VulkanInstanceImpl() = default;
+        VulkanInstanceImpl(core::Logger& logger);
         ~VulkanInstanceImpl() override;
 
         // Instance
@@ -35,6 +34,16 @@ namespace bloom::backend::vulkan
         void DestroySurface(rhi::SurfaceHandle surface) override;
 
     private:
+        bool SupportsExtension(const char* extensionName) const;
+        bool SupportsLayer(const char* layerName) const;
+        bool CreateDebugUtilsMessenger(const VkDebugUtilsMessengerCreateInfoEXT& createInfo);
+        void DestroyDebugUtilsMessenger();
+
+        inline static constexpr const char* kValidationLayer[] = {"VK_LAYER_KHRONOS_validation"};
+
+        inline static constexpr const char* kDebugUtilsExtension = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+
+        core::Logger& m_logger;
         VulkanInstanceContext m_context;
         // HandlePool<VulkanDevice, rhi::DeviceHandle> m_devices;
     };

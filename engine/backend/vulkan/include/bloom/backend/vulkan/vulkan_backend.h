@@ -8,11 +8,12 @@
 #include <memory>
 
 #include <bloom/rhi/rhi_instance.h>
+#include <bloom/core/logger.h>
 
 namespace bloom::backend::vulkan
 {
 
-    std::unique_ptr<rhi::IInstance> CreateVulkanInstance(const rhi::InstanceDesc& desc = {});
+    std::unique_ptr<rhi::IInstance> CreateVulkanInstance(const rhi::InstanceDesc& desc, core::Logger& logger);
 
 } // namespace bloom::backend::vulkan
 

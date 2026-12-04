@@ -34,4 +34,5 @@ target_link_libraries(${TARGET}
     PRIVATE Vulkan::Vulkan
     PRIVATE GPUOpen::VulkanMemoryAllocator
     PUBLIC bloom::rhi
+    PUBLIC bloom::core
 )

@@ -10,6 +10,7 @@ namespace bloom::backend::vulkan
     struct DebugUtilsMessenger
     {
         VkDebugUtilsMessengerEXT messenger = VK_NULL_HANDLE;
+        PFN_vkCreateDebugUtilsMessengerEXT create = nullptr;
         PFN_vkDestroyDebugUtilsMessengerEXT destroy = nullptr;
     };
 
@@ -18,6 +19,7 @@ namespace bloom::backend::vulkan
         VkInstance instance = VK_NULL_HANDLE;
         VkSurfaceKHR surface = VK_NULL_HANDLE;
         DebugUtilsMessenger debugMessenger{};
+        bool enableValidationLayers = false;
     };
 
     struct VulkanDeviceContext

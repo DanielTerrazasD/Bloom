@@ -1,16 +1,10 @@
 # Group targets under the "Tests" folder in the IDE
 set(CMAKE_FOLDER "Tests")
+include(GoogleTest)
 
-# Create the executable
 add_executable(engine_tests engine_tests.cpp logger_tests.cpp)
-
-# Link dependencies
 target_link_libraries(engine_tests PRIVATE GTest::gtest_main bloom::core)
-
-# Compile-time definitions
 target_compile_definitions(engine_tests PRIVATE BLOOM_PROJECT_VERSION="${Bloom_VERSION}")
-
-include(GoogleTest)                 # Load CMake GoogleTest module for test discovery and integration
 gtest_discover_tests(engine_tests PROPERTIES TIMEOUT 20)
 
 add_executable(vulkan_tests vulkan_tests.cpp)
