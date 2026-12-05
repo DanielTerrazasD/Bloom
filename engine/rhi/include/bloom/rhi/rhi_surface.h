@@ -23,7 +23,12 @@ namespace bloom::rhi
 
     struct ISurface
     {
-        // Add surface interface methods here
+        ISurface() = default;
+        virtual ~ISurface() = default;
+
+        // Surface
+        virtual bool Initialize(const SurfaceDesc& desc) = 0;
+        virtual void Destroy() = 0;
     };
 
 } // namespace bloom::rhi

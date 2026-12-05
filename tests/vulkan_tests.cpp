@@ -19,7 +19,13 @@ TEST(VulkanBackend, DrawTriangle)
     auto instance = CreateVulkanInstance(instanceDesc, logger);
     ASSERT_NE(instance, nullptr);
 
+    SurfaceHandle surfaceHandle = instance->CreateSurface();
+    ISurface* surface = instance->GetSurface(surfaceHandle);
     SurfaceDesc surfaceDesc{};
     surfaceDesc.platform = SurfacePlatform::kGlfw;
-    instance->CreateSurface(surfaceDesc);
+    ASSERT_TRUE(surface->Initialize(surfaceDesc));
+
+    DeviceHandle deviceHandle = instance->CreateDevice();
+    IDevice* device = instance->GetDevice(deviceHandle);
+    ASSERT_TRUE(device->Initialize(DeviceDesc()));
 }

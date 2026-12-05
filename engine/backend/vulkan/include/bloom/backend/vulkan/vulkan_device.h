@@ -4,26 +4,24 @@
 #include <cstdint>
 #include <memory>
 
-#include <bloom/rhi/rhi_device.h>
 #include <bloom/backend/vulkan/vulkan_common.h>
+#include <bloom/backend/vulkan/vulkan_context.h>
+#include <bloom/core/logger.h>
+#include <bloom/rhi/rhi_device.h>
 
 namespace bloom::backend::vulkan
 {
-    struct VulkanDevice
-    {
-        VkDevice device = VK_NULL_HANDLE;
-        VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
-    };
 
     class VulkanDeviceImpl final : public rhi::IDevice
     {
     public:
-        VulkanDeviceImpl() = default;
-        ~VulkanDeviceImpl() override = default;
+        VulkanDeviceImpl(core::Logger& logger);
+        ~VulkanDeviceImpl() override;
 
         // Device
         bool Initialize(const rhi::DeviceDesc& desc) override;
         void Destroy() override;
+        VkDevice GetHandle() const;
 
         // Buffer
         rhi::BufferHandle CreateBuffer(const rhi::BufferDesc& desc) override;
@@ -54,6 +52,13 @@ namespace bloom::backend::vulkan
         rhi::ICommandList* GetCommandList() override;
         void EndFrame() override;
         void WaitIdle() override;
+
+    private:
+        core::Logger& m_logger;
+        VulkanDeviceContext m_context;
+
+        // HandlePool<std::unique_ptr<VulkanBufferImpl>, rhi::BufferHandle> m_buffers;
+        // HandlePool<..., ...> m_;
     };
 
 } // namespace bloom::backend::vulkan

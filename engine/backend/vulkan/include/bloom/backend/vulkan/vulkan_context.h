@@ -17,7 +17,6 @@ namespace bloom::backend::vulkan
     struct VulkanInstanceContext
     {
         VkInstance instance = VK_NULL_HANDLE;
-        VkSurfaceKHR surface = VK_NULL_HANDLE;
         DebugUtilsMessenger debugMessenger{};
         bool enableValidationLayers = false;
     };

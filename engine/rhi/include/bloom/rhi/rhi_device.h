@@ -18,18 +18,17 @@ namespace bloom::rhi
 
     struct DeviceDesc
     {
-        bool enableValidation = false;
         std::uint32_t framesInFlight = 2;
         CreateSurfaceFunc createSurface;
     };
 
-    struct DeviceInfo
-    {
-        const char* name = "";
-        std::uint32_t apiVersion = 0;
-        std::uint32_t vendorId = 0;
-        std::uint32_t deviceId = 0;
-    };
+    // struct DeviceInfo
+    // {
+    //     const char* name = "";
+    //     std::uint32_t apiVersion = 0;
+    //     std::uint32_t vendorId = 0;
+    //     std::uint32_t deviceId = 0;
+    // };
 
     struct IDevice
     {

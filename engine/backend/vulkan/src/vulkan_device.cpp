@@ -2,16 +2,30 @@
 
 namespace bloom::backend::vulkan
 {
+    VulkanDeviceImpl::VulkanDeviceImpl(core::Logger& logger) : m_logger(logger) {}
+
+    VulkanDeviceImpl::~VulkanDeviceImpl()
+    {
+        Destroy();
+    }
 
     bool VulkanDeviceImpl::Initialize(const rhi::DeviceDesc& desc)
     {
         // Initialize the Vulkan device here
+        m_logger.Trace("VulkanDeviceImpl::Initialize");
         return true;
     }
 
     void VulkanDeviceImpl::Destroy()
     {
         // Destroy the Vulkan device here
+        m_logger.Trace("VulkanDeviceImpl::Destroy");
+        m_logger.Trace("Destroy Device Handle: {}", static_cast<void*>(GetHandle()));
+    }
+
+    VkDevice VulkanDeviceImpl::GetHandle() const
+    {
+        return m_context.device;
     }
 
     rhi::BufferHandle VulkanDeviceImpl::CreateBuffer(const rhi::BufferDesc& desc)

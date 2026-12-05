@@ -27,12 +27,12 @@ namespace bloom::rhi
         virtual void Destroy() = 0;
 
         // Device
-        virtual DeviceHandle CreateDevice(const DeviceDesc& desc) = 0;
+        virtual DeviceHandle CreateDevice() = 0;
         virtual rhi::IDevice* GetDevice(rhi::DeviceHandle device) = 0;
         virtual void DestroyDevice(DeviceHandle device) = 0;
 
         // Surface
-        virtual SurfaceHandle CreateSurface(const SurfaceDesc& desc) = 0;
+        virtual SurfaceHandle CreateSurface() = 0;
         virtual rhi::ISurface* GetSurface(rhi::SurfaceHandle surface) = 0;
         virtual void DestroySurface(SurfaceHandle surface) = 0;
     };

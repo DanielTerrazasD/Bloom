@@ -3,6 +3,7 @@ set (src
     src/vulkan_backend.cpp
     src/vulkan_device.cpp
     src/vulkan_instance.cpp
+    src/vulkan_surface.cpp
 )
 
 set (inc
@@ -10,7 +11,9 @@ set (inc
     include/bloom/backend/vulkan/vulkan_context.h
     include/bloom/backend/vulkan/vulkan_backend.h
     include/bloom/backend/vulkan/vulkan_device.h
+    include/bloom/backend/vulkan/vulkan_handle_pool.h
     include/bloom/backend/vulkan/vulkan_instance.h
+    include/bloom/backend/vulkan/vulkan_surface.h
 )
 
 # Find the Vulkan SDK package

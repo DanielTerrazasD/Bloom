@@ -70,7 +70,7 @@ namespace bloom::backend::vulkan
             return output;
         }
 
-        std::vector<Handle> GetAllHandles() const
+        std::vector<Handle> GetAll() const
         {
             std::vector<Handle> handles;
             for (std::uint32_t i = 0; i < m_slots.size(); ++i)

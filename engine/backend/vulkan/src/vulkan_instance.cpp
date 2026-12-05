@@ -1,9 +1,5 @@
 #include <bloom/backend/vulkan/vulkan_instance.h>
 
-#include <memory>
-
-#include <bloom/rhi/rhi_instance.h>
-
 namespace bloom::backend::vulkan
 {
     namespace
@@ -74,13 +70,13 @@ namespace bloom::backend::vulkan
         {
             if (!SupportsLayer(VulkanInstanceImpl::kValidationLayer[0]))
             {
-                m_logger.Error("Validation layer not supported: %s", VulkanInstanceImpl::kValidationLayer[0]);
+                m_logger.Error("Validation layer not supported: {}", VulkanInstanceImpl::kValidationLayer[0]);
                 return false;
             }
 
             if (!SupportsExtension(VulkanInstanceImpl::kDebugUtilsExtension))
             {
-                m_logger.Error("Debug utils extension not supported: %s",
+                m_logger.Error("Debug utils extension not supported: {}",
                                VulkanInstanceImpl::kDebugUtilsExtension);
                 return false;
             }
@@ -119,48 +115,77 @@ namespace bloom::backend::vulkan
 
         if (m_context.instance != VK_NULL_HANDLE)
         {
+            // Destroy Devices.
+            auto deviceHandles = m_devices.GetAll();
+            for (auto handle : deviceHandles)
+            {
+                DestroyDevice(handle);
+            }
+
+            // Destroy Surfaces.
+            auto surfaceHandles = m_surfaces.GetAll();
+            for (auto handle : surfaceHandles)
+            {
+                DestroySurface(handle);
+            }
+
+            // Destroy Debug Utils Messenger.
             DestroyDebugUtilsMessenger();
+
+            // Destroy Instance.
+            m_logger.Trace("Destroy Instance Handle: {}", static_cast<void*>(GetHandle()));
             vkDestroyInstance(m_context.instance, nullptr);
             m_context.instance = VK_NULL_HANDLE;
         }
     }
 
-    rhi::DeviceHandle VulkanInstanceImpl::CreateDevice(const rhi::DeviceDesc& desc)
+    VkInstance VulkanInstanceImpl::GetHandle() const
     {
-        // Implement Vulkan device creation here
+        return m_context.instance;
+    }
+
+    rhi::DeviceHandle VulkanInstanceImpl::CreateDevice()
+    {
         m_logger.Trace("VulkanInstanceImpl::CreateDevice");
-        return rhi::DeviceHandle{};
+        return m_devices.Add(std::make_unique<VulkanDeviceImpl>(m_logger));
     }
 
     rhi::IDevice* VulkanInstanceImpl::GetDevice(rhi::DeviceHandle device)
     {
-        // Implement getting the Vulkan device here
+        auto deviceImpl = m_devices.Get(device);
+        if (deviceImpl)
+            return deviceImpl->get();
+
         return nullptr;
     }
 
     void VulkanInstanceImpl::DestroyDevice(rhi::DeviceHandle device)
     {
-        // Implement Vulkan device destruction here
         m_logger.Trace("VulkanInstanceImpl::DestroyDevice");
+        auto deviceImpl = m_devices.Remove(device);
+        // deviceImpl goes out of scope here, which will clean up the VulkanDeviceImpl instance.
     }
 
-    rhi::SurfaceHandle VulkanInstanceImpl::CreateSurface(const rhi::SurfaceDesc& desc)
+    rhi::SurfaceHandle VulkanInstanceImpl::CreateSurface()
     {
-        // Implement Vulkan surface creation here
         m_logger.Trace("VulkanInstanceImpl::CreateSurface");
-        return rhi::SurfaceHandle{};
+        return m_surfaces.Add(std::make_unique<VulkanSurfaceImpl>(m_logger));
     }
 
     rhi::ISurface* VulkanInstanceImpl::GetSurface(rhi::SurfaceHandle surface)
     {
-        // Implement getting the Vulkan surface here
+        auto surfaceImpl = m_surfaces.Get(surface);
+        if (surfaceImpl)
+            return surfaceImpl->get();
+
         return nullptr;
     }
 
     void VulkanInstanceImpl::DestroySurface(rhi::SurfaceHandle surface)
     {
-        // Implement Vulkan surface destruction here
         m_logger.Trace("VulkanInstanceImpl::DestroySurface");
+        auto surfaceImpl = m_surfaces.Remove(surface);
+        // surfaceImpl goes out of scope here, which will clean up the VulkanSurfaceImpl instance.
     }
 
     bool VulkanInstanceImpl::SupportsExtension(const char* extensionName) const
@@ -227,6 +252,8 @@ namespace bloom::backend::vulkan
             if (m_context.debugMessenger.messenger != VK_NULL_HANDLE &&
                 m_context.debugMessenger.destroy != nullptr)
             {
+                m_logger.Trace("Destroy Messenger Handle: {}",
+                               static_cast<void*>(m_context.debugMessenger.messenger));
                 m_context.debugMessenger.destroy(m_context.instance, m_context.debugMessenger.messenger,
                                                  nullptr);
                 m_context.debugMessenger.messenger = VK_NULL_HANDLE;
