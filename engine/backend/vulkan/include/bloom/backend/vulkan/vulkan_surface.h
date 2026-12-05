@@ -5,13 +5,15 @@
 #include "bloom/core/logger.h"
 #include "bloom/rhi/rhi_surface.h"
 
+struct GLFWwindow;
+
 namespace bloom::backend::vulkan
 {
 
     class VulkanSurfaceImpl : public rhi::ISurface
     {
     public:
-        VulkanSurfaceImpl(core::Logger& logger);
+        VulkanSurfaceImpl(core::Logger& logger, VkInstance instance);
         ~VulkanSurfaceImpl() override;
 
         // Surface
@@ -21,6 +23,8 @@ namespace bloom::backend::vulkan
 
     private:
         core::Logger& m_logger;
+        VkInstance m_instance = VK_NULL_HANDLE;
+        GLFWwindow* m_window = nullptr;
         VkSurfaceKHR m_surface = VK_NULL_HANDLE;
     };
 

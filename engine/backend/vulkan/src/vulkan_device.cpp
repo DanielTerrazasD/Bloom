@@ -13,6 +13,7 @@ namespace bloom::backend::vulkan
     {
         // Initialize the Vulkan device here
         m_logger.Trace("VulkanDeviceImpl::Initialize");
+        m_logger.Trace("Created Device Handle: {}", static_cast<void*>(GetHandle()));
         return true;
     }
 
@@ -20,7 +21,44 @@ namespace bloom::backend::vulkan
     {
         // Destroy the Vulkan device here
         m_logger.Trace("VulkanDeviceImpl::Destroy");
-        m_logger.Trace("Destroy Device Handle: {}", static_cast<void*>(GetHandle()));
+        if (m_context.device != VK_NULL_HANDLE)
+        {
+            // Free Command Buffers. (If individually allocated)
+            // Destroy Command Pools.
+
+            // Destroy synchronization objects.
+            // Fences.
+            // Semaphores.
+            // Events.
+
+            // Destroy Query Pools.
+
+            // Destroy Pipelines.
+            // Destroy Pipeline Cache.
+            // Destroy Pipeline Layouts.
+
+            // Free Descriptor Sets. (If individually allocated)
+            // Destroy Descriptor Pools.
+            // Destroy Descriptor Set Layouts.
+
+            // Destroy Framebuffers.
+            // Destroy Render Passes. (If used)
+
+            // Destroy Image Views.
+            // Destroy Samplers.
+            // Destroy Buffer Views.
+            // Destroy Images.
+            // Destroy Buffers.
+
+            // Free Device Memory. (If used)
+
+            // Destroy Swapchains.
+
+            // Destroy Device.
+            m_logger.Trace("Destroy Device Handle: {}", static_cast<void*>(GetHandle()));
+            vkDestroyDevice(m_context.device, nullptr);
+            m_context.device = VK_NULL_HANDLE;
+        }
     }
 
     VkDevice VulkanDeviceImpl::GetHandle() const

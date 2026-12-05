@@ -92,16 +92,21 @@ namespace bloom::backend::vulkan
             debugCreateInfo.pfnUserCallback = DebugCallback;
             debugCreateInfo.pUserData = &m_logger;
 
-            constexpr const char* validationLayers[] = {VulkanInstanceImpl::kValidationLayer[0]};
-            constexpr const char* instanceExtensions[] = {VulkanInstanceImpl::kDebugUtilsExtension};
             createInfo.enabledLayerCount = 1;
-            createInfo.ppEnabledLayerNames = validationLayers;
-            createInfo.enabledExtensionCount = 1;
-            createInfo.ppEnabledExtensionNames = instanceExtensions;
+            createInfo.ppEnabledLayerNames = VulkanInstanceImpl::kValidationLayer;
             createInfo.pNext = &debugCreateInfo;
         }
 
+        std::vector<const char*> extensions(desc.requiredExtensions);
+        if (m_context.enableValidationLayers)
+        {
+            extensions.push_back(VulkanInstanceImpl::kDebugUtilsExtension);
+        }
+        createInfo.enabledExtensionCount = static_cast<std::uint32_t>(extensions.size());
+        createInfo.ppEnabledExtensionNames = extensions.data();
+
         VK_CHECK(vkCreateInstance(&createInfo, nullptr, &m_context.instance));
+        m_logger.Trace("Created Vulkan Instance: {}", static_cast<void*>(GetHandle()));
         if (!CreateDebugUtilsMessenger(debugCreateInfo))
         {
             return false;
@@ -169,7 +174,7 @@ namespace bloom::backend::vulkan
     rhi::SurfaceHandle VulkanInstanceImpl::CreateSurface()
     {
         m_logger.Trace("VulkanInstanceImpl::CreateSurface");
-        return m_surfaces.Add(std::make_unique<VulkanSurfaceImpl>(m_logger));
+        return m_surfaces.Add(std::make_unique<VulkanSurfaceImpl>(m_logger, m_context.instance));
     }
 
     rhi::ISurface* VulkanInstanceImpl::GetSurface(rhi::SurfaceHandle surface)
@@ -238,6 +243,8 @@ namespace bloom::backend::vulkan
                 Destroy();
                 return false;
             }
+            m_logger.Trace("Created Messenger Handle: {}",
+                           static_cast<void*>(m_context.debugMessenger.messenger));
         }
 
         return true;

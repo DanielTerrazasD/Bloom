@@ -19,6 +19,7 @@ namespace bloom::rhi
     struct SurfaceDesc
     {
         SurfacePlatform platform = SurfacePlatform::kUnknown;
+        void* nativeWindow = nullptr;
     };
 
     struct ISurface

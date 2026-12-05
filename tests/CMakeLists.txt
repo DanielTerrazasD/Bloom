@@ -8,7 +8,7 @@ target_compile_definitions(engine_tests PRIVATE BLOOM_PROJECT_VERSION="${Bloom_V
 gtest_discover_tests(engine_tests PROPERTIES TIMEOUT 20)
 
 add_executable(vulkan_tests vulkan_tests.cpp)
-target_link_libraries(vulkan_tests PRIVATE GTest::gtest_main bloom::backend::vulkan)
+target_link_libraries(vulkan_tests PRIVATE GTest::gtest_main bloom::backend::vulkan glfw)
 gtest_discover_tests(vulkan_tests)
 
 # Custom target to run all tests using CTest.
