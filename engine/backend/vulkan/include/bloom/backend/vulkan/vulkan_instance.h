@@ -3,6 +3,9 @@
 
 #include <bloom/backend/vulkan/vulkan_common.h>
 #include <bloom/backend/vulkan/vulkan_context.h>
+#include <bloom/backend/vulkan/vulkan_handle_pool.h>
+#include <bloom/backend/vulkan/vulkan_device.h>
+#include <bloom/backend/vulkan/vulkan_surface.h>
 #include <bloom/core/logger.h>
 #include <bloom/rhi/rhi_instance.h>
 
@@ -21,7 +24,7 @@ namespace bloom::backend::vulkan
 
         // Instance
         bool Initialize(const rhi::InstanceDesc& desc) override;
-        void DestroyInstance() override;
+        void Destroy() override;
 
         // Device
         rhi::DeviceHandle CreateDevice(const rhi::DeviceDesc& desc) override;
@@ -45,7 +48,8 @@ namespace bloom::backend::vulkan
 
         core::Logger& m_logger;
         VulkanInstanceContext m_context;
-        // HandlePool<VulkanDevice, rhi::DeviceHandle> m_devices;
+        HandlePool<VulkanDevice, rhi::DeviceHandle> m_devices;
+        // HandlePool<VulkanSurface, rhi::SurfaceHandle> m_surfaces;
     };
 
 } // namespace bloom::backend::vulkan

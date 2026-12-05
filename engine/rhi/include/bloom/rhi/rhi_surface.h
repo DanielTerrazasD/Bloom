@@ -7,9 +7,18 @@ namespace bloom::rhi
 {
     using SurfaceHandle = Handle<struct SurfaceTag>;
 
+    enum class SurfacePlatform
+    {
+        kUnknown,
+        kGlfw,
+        // kWindows,
+        // kMacOS,
+        // kLinux
+    };
+
     struct SurfaceDesc
     {
-        // Add surface description fields here
+        SurfacePlatform platform = SurfacePlatform::kUnknown;
     };
 
     struct ISurface

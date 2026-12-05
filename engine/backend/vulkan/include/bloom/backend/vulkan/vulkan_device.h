@@ -23,6 +23,7 @@ namespace bloom::backend::vulkan
 
         // Device
         bool Initialize(const rhi::DeviceDesc& desc) override;
+        void Destroy() override;
 
         // Buffer
         rhi::BufferHandle CreateBuffer(const rhi::BufferDesc& desc) override;

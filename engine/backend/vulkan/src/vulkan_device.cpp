@@ -9,6 +9,11 @@ namespace bloom::backend::vulkan
         return true;
     }
 
+    void VulkanDeviceImpl::Destroy()
+    {
+        // Destroy the Vulkan device here
+    }
+
     rhi::BufferHandle VulkanDeviceImpl::CreateBuffer(const rhi::BufferDesc& desc)
     {
         // Create the Vulkan buffer here

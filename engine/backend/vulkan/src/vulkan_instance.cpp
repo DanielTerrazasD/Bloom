@@ -24,21 +24,13 @@ namespace bloom::backend::vulkan
             try
             {
                 if ((severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0)
-                {
                     logger.Error(message);
-                }
                 else if ((severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT) != 0)
-                {
                     logger.Warn(message);
-                }
                 else if ((severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT) != 0)
-                {
                     logger.Info(message);
-                }
                 else
-                {
                     logger.Debug(message);
-                }
             }
             catch (const std::exception& error)
             {
@@ -46,7 +38,7 @@ namespace bloom::backend::vulkan
             }
             catch (...)
             {
-                std::fputs("Failed to log Vulkan validation message\n", stderr);
+                std::fprintf(stderr, "%s", "Failed to log Vulkan validation message\n");
             }
 
             return VK_FALSE;
@@ -57,7 +49,7 @@ namespace bloom::backend::vulkan
 
     VulkanInstanceImpl::~VulkanInstanceImpl()
     {
-        DestroyInstance();
+        Destroy();
     }
 
     bool VulkanInstanceImpl::Initialize(const rhi::InstanceDesc& desc)
@@ -121,7 +113,7 @@ namespace bloom::backend::vulkan
         return true;
     }
 
-    void VulkanInstanceImpl::DestroyInstance()
+    void VulkanInstanceImpl::Destroy()
     {
         m_logger.Trace("VulkanInstanceImpl::DestroyInstance");
 
@@ -136,6 +128,7 @@ namespace bloom::backend::vulkan
     rhi::DeviceHandle VulkanInstanceImpl::CreateDevice(const rhi::DeviceDesc& desc)
     {
         // Implement Vulkan device creation here
+        m_logger.Trace("VulkanInstanceImpl::CreateDevice");
         return rhi::DeviceHandle{};
     }
 
@@ -148,11 +141,13 @@ namespace bloom::backend::vulkan
     void VulkanInstanceImpl::DestroyDevice(rhi::DeviceHandle device)
     {
         // Implement Vulkan device destruction here
+        m_logger.Trace("VulkanInstanceImpl::DestroyDevice");
     }
 
     rhi::SurfaceHandle VulkanInstanceImpl::CreateSurface(const rhi::SurfaceDesc& desc)
     {
         // Implement Vulkan surface creation here
+        m_logger.Trace("VulkanInstanceImpl::CreateSurface");
         return rhi::SurfaceHandle{};
     }
 
@@ -165,6 +160,7 @@ namespace bloom::backend::vulkan
     void VulkanInstanceImpl::DestroySurface(rhi::SurfaceHandle surface)
     {
         // Implement Vulkan surface destruction here
+        m_logger.Trace("VulkanInstanceImpl::DestroySurface");
     }
 
     bool VulkanInstanceImpl::SupportsExtension(const char* extensionName) const
@@ -205,7 +201,7 @@ namespace bloom::backend::vulkan
             if (m_context.debugMessenger.create == nullptr || m_context.debugMessenger.destroy == nullptr)
             {
                 m_logger.Error("Failed to load Vulkan debug-utils messenger functions.");
-                DestroyInstance();
+                Destroy();
                 return false;
             }
 
@@ -214,7 +210,7 @@ namespace bloom::backend::vulkan
             if (result != VK_SUCCESS)
             {
                 m_logger.Error("Failed to create Vulkan debug-utils messenger.");
-                DestroyInstance();
+                Destroy();
                 return false;
             }
         }

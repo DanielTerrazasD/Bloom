@@ -18,4 +18,8 @@ TEST(VulkanBackend, DrawTriangle)
 
     auto instance = CreateVulkanInstance(instanceDesc, logger);
     ASSERT_NE(instance, nullptr);
+
+    SurfaceDesc surfaceDesc{};
+    surfaceDesc.platform = SurfacePlatform::kGlfw;
+    instance->CreateSurface(surfaceDesc);
 }

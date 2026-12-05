@@ -38,6 +38,7 @@ namespace bloom::rhi
 
         // Device
         virtual bool Initialize(const DeviceDesc& desc) = 0;
+        virtual void Destroy() = 0;
 
         // Buffer
         virtual BufferHandle CreateBuffer(const BufferDesc& desc) = 0;
