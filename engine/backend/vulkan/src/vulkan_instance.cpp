@@ -1,5 +1,8 @@
 #include <bloom/backend/vulkan/vulkan_instance.h>
 
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
 namespace bloom::backend::vulkan
 {
     namespace
@@ -52,65 +55,43 @@ namespace bloom::backend::vulkan
     {
         m_logger.Trace("VulkanInstanceImpl::Initialize");
 
-        VkApplicationInfo appInfo{};
-        appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-        appInfo.pApplicationName = desc.applicationName;
-        appInfo.applicationVersion = desc.applicationVersion;
-        appInfo.pEngineName = desc.engineName;
-        appInfo.engineVersion = desc.engineVersion;
-        appInfo.apiVersion = VK_API_VERSION_1_4;
+        if (m_context.instance != VK_NULL_HANDLE)
+        {
+            m_logger.Warn("Vulkan Instance already initialized.");
+            return true;
+        }
+
+        // Initialize Vulkan Instance Context.
         m_context.enableValidationLayers = desc.enableValidationLayers;
+        m_context.enablePresentation = desc.enablePresentation;
 
-        VkInstanceCreateInfo createInfo{};
-        createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
-        createInfo.pApplicationInfo = &appInfo;
+        QuerySupportedLayers();
+        QuerySupportedExtensions();
 
-        VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo{};
-        if (m_context.enableValidationLayers)
+        ResolveRequiredLayers();
+        ResolveRequiredExtensions();
+
+        if (!RequiredLayersSupported())
         {
-            if (!SupportsLayer(VulkanInstanceImpl::kValidationLayer[0]))
-            {
-                m_logger.Error("Validation layer not supported: {}", VulkanInstanceImpl::kValidationLayer[0]);
-                return false;
-            }
-
-            if (!SupportsExtension(VulkanInstanceImpl::kDebugUtilsExtension))
-            {
-                m_logger.Error("Debug utils extension not supported: {}",
-                               VulkanInstanceImpl::kDebugUtilsExtension);
-                return false;
-            }
-
-            debugCreateInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-            debugCreateInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
-                                              VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-            // VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT
-            // VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT
-            debugCreateInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
-                                          VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
-                                          VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
-            debugCreateInfo.pfnUserCallback = DebugCallback;
-            debugCreateInfo.pUserData = &m_logger;
-
-            createInfo.enabledLayerCount = 1;
-            createInfo.ppEnabledLayerNames = VulkanInstanceImpl::kValidationLayer;
-            createInfo.pNext = &debugCreateInfo;
+            m_logger.Error("Required Vulkan layers are not supported.");
+            return false;
         }
 
-        std::vector<const char*> extensions(desc.requiredExtensions);
-        if (m_context.enableValidationLayers)
+        if (!RequiredExtensionsSupported())
         {
-            extensions.push_back(VulkanInstanceImpl::kDebugUtilsExtension);
+            m_logger.Error("Required Vulkan extensions are not supported.");
+            return false;
         }
-        createInfo.enabledExtensionCount = static_cast<std::uint32_t>(extensions.size());
-        createInfo.ppEnabledExtensionNames = extensions.data();
+
+        VkApplicationInfo appInfo = FillApplicationInfo(desc);
+        VkInstanceCreateInfo createInfo = FillInstanceCreateInfo(appInfo, DebugCallback, m_logger);
 
         VK_CHECK(vkCreateInstance(&createInfo, nullptr, &m_context.instance));
         m_logger.Trace("Created Vulkan Instance: {}", static_cast<void*>(GetHandle()));
-        if (!CreateDebugUtilsMessenger(debugCreateInfo))
-        {
+
+        if (!CreateDebugUtilsMessenger())
             return false;
-        }
+
         return true;
     }
 
@@ -149,10 +130,33 @@ namespace bloom::backend::vulkan
         return m_context.instance;
     }
 
+    VkDevice VulkanInstanceImpl::GetDeviceHandle(rhi::DeviceHandle device) const
+    {
+        auto deviceImpl = m_devices.Get(device);
+        if (deviceImpl)
+            return deviceImpl->get()->GetHandle();
+
+        return VK_NULL_HANDLE;
+    }
+
+    VkSurfaceKHR VulkanInstanceImpl::GetSurfaceHandle(rhi::SurfaceHandle surface) const
+    {
+        auto surfaceImpl = m_surfaces.Get(surface);
+        if (surfaceImpl)
+            return surfaceImpl->get()->GetHandle();
+
+        return VK_NULL_HANDLE;
+    }
+
     rhi::DeviceHandle VulkanInstanceImpl::CreateDevice()
     {
         m_logger.Trace("VulkanInstanceImpl::CreateDevice");
-        return m_devices.Add(std::make_unique<VulkanDeviceImpl>(m_logger));
+        if (m_context.instance == VK_NULL_HANDLE)
+        {
+            m_logger.Error("Cannot create device: Vulkan Instance is not initialized.");
+            return rhi::DeviceHandle{};
+        }
+        return m_devices.Add(std::make_unique<VulkanDeviceImpl>(m_logger, *this));
     }
 
     rhi::IDevice* VulkanInstanceImpl::GetDevice(rhi::DeviceHandle device)
@@ -174,6 +178,11 @@ namespace bloom::backend::vulkan
     rhi::SurfaceHandle VulkanInstanceImpl::CreateSurface()
     {
         m_logger.Trace("VulkanInstanceImpl::CreateSurface");
+        if (m_context.instance == VK_NULL_HANDLE)
+        {
+            m_logger.Error("Cannot create surface: Vulkan Instance is not initialized.");
+            return rhi::SurfaceHandle{};
+        }
         return m_surfaces.Add(std::make_unique<VulkanSurfaceImpl>(m_logger, m_context.instance));
     }
 
@@ -193,32 +202,131 @@ namespace bloom::backend::vulkan
         // surfaceImpl goes out of scope here, which will clean up the VulkanSurfaceImpl instance.
     }
 
-    bool VulkanInstanceImpl::SupportsExtension(const char* extensionName) const
+    VkApplicationInfo VulkanInstanceImpl::FillApplicationInfo(const rhi::InstanceDesc& desc) const
+    {
+        VkApplicationInfo appInfo{};
+        appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+        appInfo.pApplicationName = desc.applicationName;
+        appInfo.applicationVersion = desc.applicationVersion;
+        appInfo.pEngineName = desc.engineName;
+        appInfo.engineVersion = desc.engineVersion;
+        appInfo.apiVersion = VK_API_VERSION_1_4;
+        return appInfo;
+    }
+
+    VkInstanceCreateInfo VulkanInstanceImpl::FillInstanceCreateInfo(
+        const VkApplicationInfo& appInfo, const PFN_vkDebugUtilsMessengerCallbackEXT callback,
+        core::Logger& logger)
+    {
+        if (m_context.enableValidationLayers)
+        {
+            m_debugCreateInfo = FillDebugUtilsMessengerCreateInfo(callback, logger);
+        }
+
+        VkInstanceCreateInfo createInfo{};
+        createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+        createInfo.pApplicationInfo = &appInfo;
+        createInfo.enabledLayerCount = static_cast<std::uint32_t>(m_resolvedLayers.size());
+        createInfo.ppEnabledLayerNames = m_resolvedLayers.data();
+        createInfo.enabledExtensionCount = static_cast<std::uint32_t>(m_resolvedExtensions.size());
+        createInfo.ppEnabledExtensionNames = m_resolvedExtensions.data();
+        createInfo.pNext = m_debugCreateInfo.has_value() ? &m_debugCreateInfo.value() : nullptr;
+        return createInfo;
+    }
+
+    VkDebugUtilsMessengerCreateInfoEXT VulkanInstanceImpl::FillDebugUtilsMessengerCreateInfo(
+        PFN_vkDebugUtilsMessengerCallbackEXT callback, core::Logger& logger) const
+    {
+        VkDebugUtilsMessengerCreateInfoEXT createInfo{};
+        createInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
+        createInfo.messageSeverity =
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
+        // VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT
+        // VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT
+        createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
+                                 VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+                                 VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
+        createInfo.pfnUserCallback = callback;
+        createInfo.pUserData = &logger;
+        return createInfo;
+    }
+
+    void VulkanInstanceImpl::QuerySupportedLayers()
+    {
+        std::uint32_t layerCount;
+        vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
+        m_supportedLayers.resize(layerCount);
+        vkEnumerateInstanceLayerProperties(&layerCount, m_supportedLayers.data());
+    }
+
+    void VulkanInstanceImpl::QuerySupportedExtensions()
     {
         std::uint32_t extensionCount;
         vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, nullptr);
-        std::vector<VkExtensionProperties> availableExtensions(extensionCount);
-        vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, availableExtensions.data());
+        m_supportedExtensions.resize(extensionCount);
+        vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, m_supportedExtensions.data());
+    }
 
-        return std::any_of(availableExtensions.begin(), availableExtensions.end(),
+    void VulkanInstanceImpl::ResolveRequiredLayers()
+    {
+        if (m_context.enableValidationLayers)
+        {
+            m_resolvedLayers.push_back("VK_LAYER_KHRONOS_validation");
+        }
+    }
+
+    void VulkanInstanceImpl::ResolveRequiredExtensions()
+    {
+        m_resolvedExtensions.clear();
+        if (m_context.enableValidationLayers)
+            m_resolvedExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+
+        if (m_context.enablePresentation)
+        {
+            // GLFW Extensions (valid until glfwTerminate).
+            std::uint32_t glfwExtensionCount = 0;
+            const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
+            if (glfwExtensions == nullptr)
+                m_logger.Error("glfwGetRequiredInstanceExtensions failed: GLFW is not initialized "
+                               "or Vulkan is not supported.");
+            else
+                m_resolvedExtensions.insert(m_resolvedExtensions.end(), glfwExtensions,
+                                            glfwExtensions + glfwExtensionCount);
+        }
+    }
+
+    bool VulkanInstanceImpl::RequiredLayersSupported() const
+    {
+        return std::all_of(m_resolvedLayers.begin(), m_resolvedLayers.end(),
+                           [this](const char* layerName) { return SupportsLayer(layerName); });
+    }
+
+    bool VulkanInstanceImpl::RequiredExtensionsSupported() const
+    {
+        return std::all_of(m_resolvedExtensions.begin(), m_resolvedExtensions.end(),
+                           [this](const char* extensionName) { return SupportsExtension(extensionName); });
+    }
+
+    bool VulkanInstanceImpl::SupportsExtension(const char* extensionName) const
+    {
+        return std::any_of(m_supportedExtensions.begin(), m_supportedExtensions.end(),
                            [extensionName](const VkExtensionProperties& extension)
                            { return strcmp(extension.extensionName, extensionName) == 0; });
     }
 
     bool VulkanInstanceImpl::SupportsLayer(const char* layerName) const
     {
-        std::uint32_t layerCount;
-        vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
-        std::vector<VkLayerProperties> availableLayers(layerCount);
-        vkEnumerateInstanceLayerProperties(&layerCount, availableLayers.data());
-
-        return std::any_of(availableLayers.begin(), availableLayers.end(),
+        return std::any_of(m_supportedLayers.begin(), m_supportedLayers.end(),
                            [layerName](const VkLayerProperties& layer)
                            { return strcmp(layer.layerName, layerName) == 0; });
     }
 
-    bool VulkanInstanceImpl::CreateDebugUtilsMessenger(const VkDebugUtilsMessengerCreateInfoEXT& createInfo)
+    bool VulkanInstanceImpl::CreateDebugUtilsMessenger()
     {
+        if (!m_debugCreateInfo.has_value())
+            return true;
+
+        const VkDebugUtilsMessengerCreateInfoEXT& createInfo = m_debugCreateInfo.value();
         m_logger.Trace("VulkanInstanceImpl::CreateDebugUtilsMessenger.");
 
         if (m_context.enableValidationLayers)

@@ -24,11 +24,6 @@ TEST(VulkanBackend, DrawTriangle)
 
     InstanceDesc instanceDesc{};
     instanceDesc.enableValidationLayers = true;
-    uint32_t glfwExtensionCount = 0;
-    const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
-    instanceDesc.requiredExtensions =
-        std::vector<const char*>(glfwExtensions, glfwExtensions + glfwExtensionCount);
-    ASSERT_NE(instanceDesc.requiredExtensions.data(), nullptr);
 
     auto instance = CreateVulkanInstance(instanceDesc, logger);
     ASSERT_NE(instance, nullptr);

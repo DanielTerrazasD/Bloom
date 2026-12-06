@@ -14,8 +14,9 @@ namespace bloom::rhi
         std::uint32_t applicationVersion = 0;
         char const* engineName = "Bloom";
         std::uint32_t engineVersion = 0;
+
         bool enableValidationLayers = false;
-        std::vector<const char*> requiredExtensions;
+        bool enablePresentation = true;
     };
 
     struct IInstance
