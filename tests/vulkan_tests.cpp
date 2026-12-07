@@ -37,7 +37,9 @@ TEST(VulkanBackend, DrawTriangle)
 
     DeviceHandle deviceHandle = instance->CreateDevice();
     IDevice* device = instance->GetDevice(deviceHandle);
-    ASSERT_TRUE(device->Initialize(DeviceDesc()));
+    DeviceDesc deviceDesc{};
+    deviceDesc.surface = surfaceHandle;
+    ASSERT_TRUE(device->Initialize(deviceDesc));
 
     // Teardown: Vulkan surface must be destroyed before the window it was created from.
     instance->Destroy();

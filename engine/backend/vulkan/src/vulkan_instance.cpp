@@ -226,10 +226,10 @@ namespace bloom::backend::vulkan
         VkInstanceCreateInfo createInfo{};
         createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
         createInfo.pApplicationInfo = &appInfo;
-        createInfo.enabledLayerCount = static_cast<std::uint32_t>(m_resolvedLayers.size());
-        createInfo.ppEnabledLayerNames = m_resolvedLayers.data();
-        createInfo.enabledExtensionCount = static_cast<std::uint32_t>(m_resolvedExtensions.size());
-        createInfo.ppEnabledExtensionNames = m_resolvedExtensions.data();
+        createInfo.enabledLayerCount = static_cast<std::uint32_t>(m_requiredLayers.size());
+        createInfo.ppEnabledLayerNames = m_requiredLayers.data();
+        createInfo.enabledExtensionCount = static_cast<std::uint32_t>(m_requiredExtensions.size());
+        createInfo.ppEnabledExtensionNames = m_requiredExtensions.data();
         createInfo.pNext = m_debugCreateInfo.has_value() ? &m_debugCreateInfo.value() : nullptr;
         return createInfo;
     }
@@ -269,17 +269,20 @@ namespace bloom::backend::vulkan
 
     void VulkanInstanceImpl::ResolveRequiredLayers()
     {
+        m_requiredLayers.clear();
+
         if (m_context.enableValidationLayers)
         {
-            m_resolvedLayers.push_back("VK_LAYER_KHRONOS_validation");
+            m_requiredLayers.push_back("VK_LAYER_KHRONOS_validation");
         }
     }
 
     void VulkanInstanceImpl::ResolveRequiredExtensions()
     {
-        m_resolvedExtensions.clear();
+        m_requiredExtensions.clear();
+
         if (m_context.enableValidationLayers)
-            m_resolvedExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+            m_requiredExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
 
         if (m_context.enablePresentation)
         {
@@ -290,20 +293,20 @@ namespace bloom::backend::vulkan
                 m_logger.Error("glfwGetRequiredInstanceExtensions failed: GLFW is not initialized "
                                "or Vulkan is not supported.");
             else
-                m_resolvedExtensions.insert(m_resolvedExtensions.end(), glfwExtensions,
+                m_requiredExtensions.insert(m_requiredExtensions.end(), glfwExtensions,
                                             glfwExtensions + glfwExtensionCount);
         }
     }
 
     bool VulkanInstanceImpl::RequiredLayersSupported() const
     {
-        return std::all_of(m_resolvedLayers.begin(), m_resolvedLayers.end(),
+        return std::all_of(m_requiredLayers.begin(), m_requiredLayers.end(),
                            [this](const char* layerName) { return SupportsLayer(layerName); });
     }
 
     bool VulkanInstanceImpl::RequiredExtensionsSupported() const
     {
-        return std::all_of(m_resolvedExtensions.begin(), m_resolvedExtensions.end(),
+        return std::all_of(m_requiredExtensions.begin(), m_requiredExtensions.end(),
                            [this](const char* extensionName) { return SupportsExtension(extensionName); });
     }
 

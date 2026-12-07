@@ -20,6 +20,12 @@ namespace bloom::backend::vulkan
     {
         m_logger.Trace("VulkanSurfaceImpl::Initialize");
 
+        if (m_surface != VK_NULL_HANDLE)
+        {
+            m_logger.Warn("Vulkan Surface already initialized.");
+            return true;
+        }
+
         if (desc.platform != rhi::SurfacePlatform::kGlfw)
         {
             m_logger.Error("Unsupported surface platform.");

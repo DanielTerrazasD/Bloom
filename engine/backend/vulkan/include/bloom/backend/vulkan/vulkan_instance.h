@@ -83,10 +83,11 @@ namespace bloom::backend::vulkan
         std::optional<VkDebugUtilsMessengerCreateInfoEXT> m_debugCreateInfo = std::nullopt;
         HandlePool<std::unique_ptr<VulkanDeviceImpl>, rhi::DeviceHandle> m_devices;
         HandlePool<std::unique_ptr<VulkanSurfaceImpl>, rhi::SurfaceHandle> m_surfaces;
+
         std::vector<VkLayerProperties> m_supportedLayers;
         std::vector<VkExtensionProperties> m_supportedExtensions;
-        std::vector<const char*> m_resolvedLayers;
-        std::vector<const char*> m_resolvedExtensions;
+        std::vector<const char*> m_requiredLayers;
+        std::vector<const char*> m_requiredExtensions;
     };
 
 } // namespace bloom::backend::vulkan

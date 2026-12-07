@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 
 #include <bloom/rhi/rhi_buffer.h>
 #include <bloom/rhi/rhi_command_list.h>
@@ -10,25 +11,30 @@
 #include <bloom/rhi/rhi_shader.h>
 #include <bloom/rhi/rhi_swapchain.h>
 #include <bloom/rhi/rhi_texture.h>
+#include <bloom/rhi/rhi_surface.h>
 
 namespace bloom::rhi
 {
     using DeviceHandle = Handle<struct DeviceTag>;
     using CreateSurfaceFunc = std::function<std::uint64_t(void* instance)>;
 
+    struct DeviceCapabilities
+    {
+        bool presentation = true;
+        // bool asyncCompute  = false;  // dedicated compute queue
+        // bool asyncTransfer = false;  // dedicated DMA/copy queue
+    };
+
     struct DeviceDesc
     {
         std::uint32_t framesInFlight = 2;
         CreateSurfaceFunc createSurface;
-    };
+        std::vector<const char*> requiredExtensions;
+        std::optional<rhi::SurfaceHandle> surface;
 
-    // struct DeviceInfo
-    // {
-    //     const char* name = "";
-    //     std::uint32_t apiVersion = 0;
-    //     std::uint32_t vendorId = 0;
-    //     std::uint32_t deviceId = 0;
-    // };
+        DeviceCapabilities required;
+        // DeviceCapabilities optional;
+    };
 
     struct IDevice
     {
