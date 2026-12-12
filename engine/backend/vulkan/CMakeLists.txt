@@ -13,6 +13,7 @@ set (inc
     include/bloom/backend/vulkan/vulkan_handle_pool.h
     include/bloom/backend/vulkan/vulkan_instance.h
     include/bloom/backend/vulkan/vulkan_surface.h
+    include/bloom/backend/vulkan/vulkan_swapchain.h
 )
 
 # Find the Vulkan SDK package

@@ -61,7 +61,7 @@ namespace bloom::backend::vulkan
 
         auto createInfo = FillDeviceCreateInfo(desc);
         VK_CHECK(vkCreateDevice(m_context.physicalDevice.handle, &createInfo, nullptr, &m_context.device));
-        m_logger.Trace("Created Device Handle: {}", static_cast<void*>(GetHandle()));
+        m_logger.Trace("Created Device Handle: {}", static_cast<void*>(GetDeviceHandle()));
         return true;
     }
 
@@ -103,15 +103,25 @@ namespace bloom::backend::vulkan
             // Destroy Swapchains.
 
             // Destroy Device.
-            m_logger.Trace("Destroy Device Handle: {}", static_cast<void*>(GetHandle()));
+            m_logger.Trace("Destroy Device Handle: {}", static_cast<void*>(GetDeviceHandle()));
             vkDestroyDevice(m_context.device, nullptr);
             m_context.device = VK_NULL_HANDLE;
         }
     }
 
-    VkDevice VulkanDeviceImpl::GetHandle() const
+    VkDevice VulkanDeviceImpl::GetDeviceHandle() const
     {
         return m_context.device;
+    }
+
+    VkPhysicalDevice VulkanDeviceImpl::GetPhysicalDeviceHandle() const
+    {
+        return m_context.physicalDevice.handle;
+    }
+
+    VkSurfaceKHR VulkanDeviceImpl::GetSurfaceHandle() const
+    {
+        return m_surface;
     }
 
     rhi::BufferHandle VulkanDeviceImpl::CreateBuffer(const rhi::BufferDesc& desc)

@@ -134,7 +134,7 @@ namespace bloom::backend::vulkan
     {
         auto deviceImpl = m_devices.Get(device);
         if (deviceImpl)
-            return deviceImpl->get()->GetHandle();
+            return deviceImpl->get()->GetDeviceHandle();
 
         return VK_NULL_HANDLE;
     }

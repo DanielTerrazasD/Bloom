@@ -14,14 +14,6 @@ namespace bloom::backend::vulkan
 
     class VulkanInstanceImpl;
 
-    struct RequiredQueueFamilies
-    {
-        bool graphics = true;
-        bool compute = false;
-        bool transfer = false; // Note: graphics/compute families implicitly support transfer.
-        bool present = false;
-    };
-
     struct QueueCapabilities
     {
         VkQueueFlags flags = 0;
@@ -101,7 +93,11 @@ namespace bloom::backend::vulkan
         // Device
         bool Initialize(const rhi::DeviceDesc& desc) override;
         void Destroy() override;
-        VkDevice GetHandle() const;
+        VkDevice GetDeviceHandle() const;
+        VkPhysicalDevice GetPhysicalDeviceHandle() const;
+
+        // Surface
+        VkSurfaceKHR GetSurfaceHandle() const;
 
         // Buffer
         rhi::BufferHandle CreateBuffer(const rhi::BufferDesc& desc) override;

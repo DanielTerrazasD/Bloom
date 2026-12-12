@@ -43,6 +43,7 @@ endif()
 # -----------------------------------------------------------------------------
 add_subdirectory(externals)
 add_subdirectory(engine)
+add_subdirectory(samples)
 
 if (BUILD_TESTS)
     enable_testing()

@@ -5,6 +5,7 @@
 
 #include <bloom/backend/vulkan/vulkan_backend.h>
 #include <bloom/core/logger.h>
+#include <bloom/platform/glfw_window.h>
 
 using namespace bloom::backend::vulkan;
 using namespace bloom::core;
@@ -16,11 +17,12 @@ TEST(VulkanBackend, DrawTriangle)
     LoggerOptions loggerOptions{};
     Logger logger(loggerOptions);
 
-    ASSERT_EQ(glfwInit(), GLFW_TRUE);
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    bloom::platform::window::GlfwWindow window(logger);
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-    GLFWwindow* window = glfwCreateWindow(800, 600, "Bloom Vulkan Tests", nullptr, nullptr);
-    ASSERT_NE(window, nullptr);
+    bloom::platform::window::WindowDesc windowDesc{};
+    windowDesc.title = "Bloom Vulkan Tests";
+    window.Create(windowDesc);
+    ASSERT_NE(window.GetNativeHandle(), nullptr);
 
     InstanceDesc instanceDesc{};
     instanceDesc.enableValidationLayers = true;
@@ -32,7 +34,7 @@ TEST(VulkanBackend, DrawTriangle)
     ISurface* surface = instance->GetSurface(surfaceHandle);
     SurfaceDesc surfaceDesc{};
     surfaceDesc.platform = SurfacePlatform::kGlfw;
-    surfaceDesc.nativeWindow = window;
+    surfaceDesc.nativeWindow = window.GetNativeHandle();
     ASSERT_TRUE(surface->Initialize(surfaceDesc));
 
     DeviceHandle deviceHandle = instance->CreateDevice();
@@ -43,6 +45,4 @@ TEST(VulkanBackend, DrawTriangle)
 
     // Teardown: Vulkan surface must be destroyed before the window it was created from.
     instance->Destroy();
-    glfwDestroyWindow(window);
-    glfwTerminate();
 }
