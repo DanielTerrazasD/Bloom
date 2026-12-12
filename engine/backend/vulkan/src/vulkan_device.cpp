@@ -18,7 +18,7 @@ namespace bloom::backend::vulkan
         // Initialize the Vulkan device here
         m_logger.Trace("VulkanDeviceImpl::Initialize");
 
-        if (m_context.physicalDevice != VK_NULL_HANDLE)
+        if (m_context.physicalDevice.handle != VK_NULL_HANDLE)
         {
             m_logger.Warn("Vulkan Physical Device already initialized.");
             return true;
@@ -40,32 +40,27 @@ namespace bloom::backend::vulkan
         if (desc.surface.has_value())
             m_surface = m_owner.GetSurfaceHandle(desc.surface.value());
 
-        ResolveRequiredExtensions(desc);
-        ResolveRequiredQueueFamilies(desc);
-
         CollectPhysicalDevicesInfo();
-
-        if (!RequiredExtensionsSupported())
-        {
-            m_logger.Error("Required Vulkan extensions are not supported.");
-            return false;
-        }
-
         EvaluatePhysicalDevices();
         SelectPhysicalDevice();
 
-        if (m_context.physicalDevice == VK_NULL_HANDLE)
+        if (m_context.physicalDevice.handle == VK_NULL_HANDLE)
         {
             m_logger.Error("Failed to select a suitable Vulkan Physical Device.");
             return false;
         }
 
         // Report Physical Device selection
-        m_logger.Debug("Selected Physical Device: {}", static_cast<void*>(m_context.physicalDevice));
-        m_logger.Debug("    Name: {}", m_context.physicalDeviceProperties.deviceName);
-        m_logger.Debug("    Type: {}", static_cast<int>(m_context.physicalDeviceProperties.deviceType));
-        m_logger.Debug("    API Version: {}", m_context.physicalDeviceProperties.apiVersion);
+        m_logger.Debug("Selected Physical Device: {}", static_cast<void*>(m_context.physicalDevice.handle));
+        m_logger.Debug("    Name: {}", m_context.physicalDevice.properties.deviceName);
+        m_logger.Debug("    Type: {}", static_cast<int>(m_context.physicalDevice.properties.deviceType));
+        m_logger.Debug("    API Version: {}", m_context.physicalDevice.properties.apiVersion);
 
+        InitializeQueues();
+        InitializeFeatures();
+
+        auto createInfo = FillDeviceCreateInfo(desc);
+        VK_CHECK(vkCreateDevice(m_context.physicalDevice.handle, &createInfo, nullptr, &m_context.device));
         m_logger.Trace("Created Device Handle: {}", static_cast<void*>(GetHandle()));
         return true;
     }
@@ -238,6 +233,94 @@ namespace bloom::backend::vulkan
         }
     }
 
+    void VulkanDeviceImpl::EvaluatePhysicalDevices()
+    {
+        for (auto& deviceInfo : m_physicalDevicesInfo)
+        {
+            ComputeScoreOf(deviceInfo);
+        }
+    }
+
+    void VulkanDeviceImpl::SelectPhysicalDevice()
+    {
+        // Select the physical device with the highest score.
+        PhysicalDeviceInfo* bestDevice = nullptr;
+        for (auto& deviceInfo : m_physicalDevicesInfo)
+        {
+            // Candidates that failed the requirement checks keep a negative score.
+            if (deviceInfo.score < 0)
+                continue;
+
+            if (!bestDevice || deviceInfo.score > bestDevice->score)
+            {
+                bestDevice = &deviceInfo;
+            }
+        }
+
+        if (bestDevice)
+        {
+            m_context.physicalDevice = *bestDevice;
+        }
+    }
+
+    void VulkanDeviceImpl::ResolveExtensions(const rhi::DeviceDesc& desc)
+    {
+        m_requiredExtensions.clear();
+
+        if (desc.required.presentation)
+            m_requiredExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+    }
+
+    void VulkanDeviceImpl::InitializeQueues()
+    {
+        // Select the first queue that supports both graphics and presentation.
+        for (const auto& queueCapabilities : m_context.physicalDevice.queueCapabilities)
+        {
+            if (queueCapabilities.IsGraphics() && queueCapabilities.IsPresent())
+            {
+                m_requiredQueues.queues.push_back(queueCapabilities);
+                break;
+            }
+        }
+
+        // Fill VkDeviceQueueCreateInfo for the required queues.
+        for (const auto& queue : m_requiredQueues.queues)
+        {
+            VkDeviceQueueCreateInfo queueCreateInfo{};
+            queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+            queueCreateInfo.queueFamilyIndex = queue.familyIndex;
+            queueCreateInfo.queueCount = 1;
+            float queuePriority = 1.0f;
+            queueCreateInfo.pQueuePriorities = &queuePriority;
+            m_requiredQueues.queueCreateInfos.push_back(queueCreateInfo);
+        }
+    }
+
+    void VulkanDeviceImpl::InitializeFeatures()
+    {
+        // Enable Vulkan 1.4 features.
+        m_requiredFeatures.vulkan14Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES;
+
+        // Enable Vulkan 1.3 features.
+        VkPhysicalDeviceVulkan13Features vulkan13Features{};
+        m_requiredFeatures.vulkan13Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+        m_requiredFeatures.vulkan13Features.pNext = &m_requiredFeatures.vulkan14Features;
+
+        // Enable Vulkan 1.2 features.
+        VkPhysicalDeviceVulkan12Features vulkan12Features{};
+        m_requiredFeatures.vulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+        m_requiredFeatures.vulkan12Features.pNext = &m_requiredFeatures.vulkan13Features;
+
+        // Enable Vulkan 1.1 features.
+        VkPhysicalDeviceVulkan11Features vulkan11Features{};
+        m_requiredFeatures.vulkan11Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+        m_requiredFeatures.vulkan11Features.pNext = &m_requiredFeatures.vulkan12Features;
+
+        // Enable Vulkan 1.0 features.
+        m_requiredFeatures.features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+        m_requiredFeatures.features.pNext = &m_requiredFeatures.vulkan11Features;
+    }
+
     PhysicalDeviceInfo VulkanDeviceImpl::QueryPhysicalDeviceInfo(VkPhysicalDevice physicalDevice) const
     {
         PhysicalDeviceInfo info{};
@@ -249,17 +332,17 @@ namespace bloom::backend::vulkan
         vkGetPhysicalDeviceProperties(physicalDevice, &info.properties);
 
         // Query physical device features.
-        info.vulkan14Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES;
-        info.vulkan13Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
-        info.vulkan13Features.pNext = &info.vulkan14Features;
-        info.vulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
-        info.vulkan12Features.pNext = &info.vulkan13Features;
-        info.vulkan11Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
-        info.vulkan11Features.pNext = &info.vulkan12Features;
+        info.f.vulkan14Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES;
+        info.f.vulkan13Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+        info.f.vulkan13Features.pNext = &info.f.vulkan14Features;
+        info.f.vulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+        info.f.vulkan12Features.pNext = &info.f.vulkan13Features;
+        info.f.vulkan11Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+        info.f.vulkan11Features.pNext = &info.f.vulkan12Features;
 
-        info.features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-        info.features.pNext = &info.vulkan11Features;
-        vkGetPhysicalDeviceFeatures2(physicalDevice, &info.features);
+        info.f.features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+        info.f.features.pNext = &info.f.vulkan11Features;
+        vkGetPhysicalDeviceFeatures2(physicalDevice, &info.f.features);
 
         // Query supported device extensions.
         std::uint32_t extensionCount = 0;
@@ -275,11 +358,22 @@ namespace bloom::backend::vulkan
         vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice, &familyCount,
                                                  info.queueFamilyProperties.data());
 
-        // Clean up pNext chain to avoid dangling pointers.
-        info.vulkan11Features.pNext = nullptr;
-        info.vulkan12Features.pNext = nullptr;
-        info.vulkan13Features.pNext = nullptr;
-        info.vulkan14Features.pNext = nullptr;
+        for (size_t i = 0; i < info.queueFamilyProperties.size(); ++i)
+        {
+            QueueCapabilities capabilities{};
+            capabilities.flags = info.queueFamilyProperties[i].queueFlags;
+            capabilities.familyIndex = static_cast<std::uint32_t>(i);
+
+            if (m_surface != VK_NULL_HANDLE)
+            {
+                VkBool32 presentSupport = VK_FALSE;
+                vkGetPhysicalDeviceSurfaceSupportKHR(physicalDevice, static_cast<std::uint32_t>(i), m_surface,
+                                                     &presentSupport);
+                capabilities.present = presentSupport;
+            }
+
+            info.queueCapabilities.push_back(capabilities);
+        }
 
         return info;
     }
@@ -306,67 +400,6 @@ namespace bloom::backend::vulkan
                                                   info.presentModes.data());
 
         return info;
-    }
-
-    void VulkanDeviceImpl::EvaluatePhysicalDevices()
-    {
-        for (auto& deviceInfo : m_physicalDevicesInfo)
-        {
-            FindQueueFamilies(deviceInfo);
-
-            if (!SatisfiesFeatureRequirements(deviceInfo))
-                continue;
-
-            if (!SatisfiesQueueFamilyRequirements(deviceInfo))
-                continue;
-
-            ComputeScoreOf(deviceInfo);
-        }
-    }
-
-    void VulkanDeviceImpl::SelectPhysicalDevice()
-    {
-        // Select the physical device with the highest score.
-        PhysicalDeviceInfo* bestDevice = nullptr;
-        for (auto& deviceInfo : m_physicalDevicesInfo)
-        {
-            // Candidates that failed the requirement checks keep a negative score.
-            if (deviceInfo.score < 0)
-                continue;
-
-            if (!bestDevice || deviceInfo.score > bestDevice->score)
-            {
-                bestDevice = &deviceInfo;
-            }
-        }
-
-        if (bestDevice)
-        {
-            m_context.physicalDevice = bestDevice->handle;
-            m_context.physicalDeviceProperties = bestDevice->properties;
-            if (bestDevice->queueFamilies.graphics.has_value())
-                m_context.queueFamilyIndex = bestDevice->queueFamilies.graphics.value();
-        }
-    }
-
-    bool VulkanDeviceImpl::SatisfiesFeatureRequirements(const PhysicalDeviceInfo& candidate) const
-    {
-        //
-        return true;
-    }
-
-    bool VulkanDeviceImpl::SatisfiesQueueFamilyRequirements(const PhysicalDeviceInfo& candidate) const
-    {
-        if (m_requiredQueueFamilies.graphics && !candidate.queueFamilies.graphics.has_value())
-            return false;
-
-        if (m_requiredQueueFamilies.present && !candidate.queueFamilies.present.has_value())
-            return false;
-
-        if (m_requiredQueueFamilies.compute && !candidate.queueFamilies.compute.has_value())
-            return false;
-
-        return true;
     }
 
     void VulkanDeviceImpl::ComputeScoreOf(PhysicalDeviceInfo& candidate) const
@@ -396,59 +429,20 @@ namespace bloom::backend::vulkan
         candidate.score = score;
     }
 
-    void VulkanDeviceImpl::ResolveRequiredExtensions(const rhi::DeviceDesc& desc)
+    VkDeviceCreateInfo VulkanDeviceImpl::FillDeviceCreateInfo(const rhi::DeviceDesc& desc) const
     {
-        m_requiredExtensions.clear();
-
-        if (desc.required.presentation)
-            m_requiredExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
-    }
-
-    void VulkanDeviceImpl::ResolveRequiredQueueFamilies(const rhi::DeviceDesc& desc)
-    {
-        m_requiredQueueFamilies = {};
-        m_requiredQueueFamilies.graphics = true;
-        m_requiredQueueFamilies.present = desc.required.presentation;
-    }
-
-    void VulkanDeviceImpl::FindQueueFamilies(PhysicalDeviceInfo& candidate) const
-    {
-        candidate.queueFamilies = {};
-
-        for (std::uint32_t i = 0; i < candidate.queueFamilyProperties.size(); ++i)
-        {
-            const auto& props = candidate.queueFamilyProperties[i];
-
-            VkBool32 presentSupport = VK_FALSE;
-            if (m_surface != VK_NULL_HANDLE)
-                vkGetPhysicalDeviceSurfaceSupportKHR(candidate.handle, i, m_surface, &presentSupport);
-
-            if (props.queueFlags & VK_QUEUE_GRAPHICS_BIT)
-            {
-                // Prefer a family that supports both graphics and present,
-                // so a single queue can be used for both.
-                if (!candidate.queueFamilies.graphics.has_value() || presentSupport)
-                    candidate.queueFamilies.graphics = i;
-            }
-
-            if (presentSupport && !candidate.queueFamilies.present.has_value())
-                candidate.queueFamilies.present = i;
-        }
-
-        // If the graphics family also supports present, use it for both.
-        if (candidate.queueFamilies.graphics.has_value() && candidate.queueFamilies.present.has_value())
-        {
-            VkBool32 presentSupport = VK_FALSE;
-            vkGetPhysicalDeviceSurfaceSupportKHR(candidate.handle, candidate.queueFamilies.graphics.value(),
-                                                 m_surface, &presentSupport);
-            if (presentSupport)
-                candidate.queueFamilies.present = candidate.queueFamilies.graphics;
-        }
-    }
-
-    bool VulkanDeviceImpl::RequiredExtensionsSupported() const
-    {
-        return true;
+        // Device create info for creating the logical device.
+        VkDeviceCreateInfo createInfo{};
+        createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+        createInfo.pNext = &m_requiredFeatures;
+        createInfo.flags = 0;
+        createInfo.queueCreateInfoCount =
+            static_cast<std::uint32_t>(m_requiredQueues.queueCreateInfos.size());
+        createInfo.pQueueCreateInfos = m_requiredQueues.queueCreateInfos.data();
+        createInfo.enabledExtensionCount = static_cast<std::uint32_t>(m_requiredExtensions.size());
+        createInfo.ppEnabledExtensionNames = m_requiredExtensions.data();
+        createInfo.pEnabledFeatures = nullptr;
+        return createInfo;
     }
 
 } // namespace bloom::backend::vulkan

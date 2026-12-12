@@ -22,11 +22,37 @@ namespace bloom::backend::vulkan
         bool present = false;
     };
 
-    struct QueueFamilyIndices
+    struct QueueCapabilities
     {
-        std::optional<std::uint32_t> graphics;
-        std::optional<std::uint32_t> present;
-        std::optional<std::uint32_t> compute;
+        VkQueueFlags flags = 0;
+        VkBool32 present = VK_FALSE;
+        std::uint32_t familyIndex = 0;
+
+        bool IsGraphics() const
+        {
+            return (flags & VK_QUEUE_GRAPHICS_BIT) != 0;
+        }
+        bool IsCompute() const
+        {
+            return (flags & VK_QUEUE_COMPUTE_BIT) != 0;
+        }
+        bool IsTransfer() const
+        {
+            return (flags & VK_QUEUE_TRANSFER_BIT) != 0;
+        }
+        bool IsPresent() const
+        {
+            return present == VK_TRUE;
+        }
+    };
+
+    struct PhysicalDeviceFeatures
+    {
+        VkPhysicalDeviceFeatures2 features;
+        VkPhysicalDeviceVulkan14Features vulkan14Features;
+        VkPhysicalDeviceVulkan13Features vulkan13Features;
+        VkPhysicalDeviceVulkan12Features vulkan12Features;
+        VkPhysicalDeviceVulkan11Features vulkan11Features;
     };
 
     struct PhysicalDeviceInfo
@@ -35,13 +61,8 @@ namespace bloom::backend::vulkan
         std::vector<VkExtensionProperties> supportedExtensions;
         VkPhysicalDeviceProperties properties;
         std::vector<VkQueueFamilyProperties> queueFamilyProperties;
-        QueueFamilyIndices queueFamilies;
-
-        VkPhysicalDeviceFeatures2 features;
-        VkPhysicalDeviceVulkan14Features vulkan14Features;
-        VkPhysicalDeviceVulkan13Features vulkan13Features;
-        VkPhysicalDeviceVulkan12Features vulkan12Features;
-        VkPhysicalDeviceVulkan11Features vulkan11Features;
+        std::vector<QueueCapabilities> queueCapabilities;
+        PhysicalDeviceFeatures f;
 
         int score = -1;
     };
@@ -56,10 +77,15 @@ namespace bloom::backend::vulkan
         std::vector<VkPresentModeKHR> presentModes;
     };
 
+    struct QueueInfo
+    {
+        std::vector<QueueCapabilities> queues;
+        std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
+    };
+
     struct VulkanDeviceContext
     {
-        VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
-        VkPhysicalDeviceProperties physicalDeviceProperties{};
+        PhysicalDeviceInfo physicalDevice;
         VkDevice device = VK_NULL_HANDLE;
         VkQueue queue = VK_NULL_HANDLE;
         std::uint32_t queueFamilyIndex = 0;
@@ -112,27 +138,27 @@ namespace bloom::backend::vulkan
         void EvaluatePhysicalDevices();
         void SelectPhysicalDevice();
 
+        void ResolveExtensions(const rhi::DeviceDesc& desc);
+        void InitializeQueues();
+        void InitializeFeatures();
+
         PhysicalDeviceInfo QueryPhysicalDeviceInfo(VkPhysicalDevice physicalDevice) const;
         PhysicalDeviceSurfaceInfo QueryPhysicalDeviceSurfaceInfo(VkPhysicalDevice physicalDevice) const;
-        bool SatisfiesFeatureRequirements(const PhysicalDeviceInfo& candidate) const;
-        bool SatisfiesQueueFamilyRequirements(const PhysicalDeviceInfo& candidate) const;
         void ComputeScoreOf(PhysicalDeviceInfo& candidate) const;
 
-        void ResolveRequiredExtensions(const rhi::DeviceDesc& desc);
-        void ResolveRequiredQueueFamilies(const rhi::DeviceDesc& desc);
-        void FindQueueFamilies(PhysicalDeviceInfo& candidate) const;
-
-        bool RequiredExtensionsSupported() const;
+        VkDeviceCreateInfo FillDeviceCreateInfo(const rhi::DeviceDesc& desc) const;
 
         core::Logger& m_logger;
         VulkanDeviceContext m_context;
         VulkanInstanceImpl& m_owner;
         VkSurfaceKHR m_surface = VK_NULL_HANDLE;
+
         std::vector<PhysicalDeviceInfo> m_physicalDevicesInfo;
         std::vector<PhysicalDeviceSurfaceInfo> m_physicalDevicesSurfaceInfo;
 
         std::vector<const char*> m_requiredExtensions;
-        RequiredQueueFamilies m_requiredQueueFamilies;
+        PhysicalDeviceFeatures m_requiredFeatures{};
+        QueueInfo m_requiredQueues;
 
         // HandlePool<std::unique_ptr<VulkanBufferImpl>, rhi::BufferHandle> m_buffers;
         // HandlePool<..., ...> m_;
